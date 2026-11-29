@@ -232,5 +232,6 @@ test('real backend: tenant boundaries, saves and retries', async t => {
     assert.equal(ended.status, 200);
     assert.match(ended.headers.get('set-cookie'), /Max-Age=0/);
     assert.equal((await other.call(`/projects/${otherStart.data.projects[0].id}`)).status, 401);
+    assert.deepEqual(await other.call('/session').then(r => [r.status, r.data]), [200, { signedIn: false }]);
   });
 });

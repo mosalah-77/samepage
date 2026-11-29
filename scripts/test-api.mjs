@@ -29,7 +29,7 @@ try {
   let ready = false;
   for (let attempt = 0; attempt < 120; attempt++) {
     if (server.exitCode !== null) throw new Error('The local test Worker exited early.');
-    try { if ((await fetch(`${origin}/api/portal/session`)).status === 401) { ready = true; break; } } catch {}
+    try { if ((await (await fetch(`${origin}/api/portal/session`)).json()).signedIn === false) { ready = true; break; } } catch {}
     await new Promise(resolve => setTimeout(resolve, 250));
   }
   if (!ready) throw new Error('The local test Worker did not become ready.');

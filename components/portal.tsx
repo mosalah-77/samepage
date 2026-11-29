@@ -10,6 +10,7 @@ import { Chev, Composer, Thread, Tick, type Actions } from './chat';
 import { Logo } from './logo';
 import { ThemeToggle } from './theme-toggle';
 
+type SignedOut = { signedIn: false };
 type Session = { persona: string; role: string; csrf: string; expiresAt?: number; projects: { id: string; name: string; state: string }[] };
 type Job = { path: string; body: Record<string, unknown>; file?: File; done?: (asset?: AssetView) => void };
 const states: Record<string, string> = { draft: 'Draft', submitted: 'Sent', approved: 'Approved' };
@@ -37,8 +38,8 @@ export function Portal() {
   }, []);
   useEffect(() => {
     let cancelled = false;
-    requestPortal<Session>('/session').then(s => { if (!cancelled) { setSession(s); void loadProject(s.projects[0].id); } })
-      .catch(e => { if (!cancelled) { if (e.status !== 401) setError(asError(e, 'The demo could not be loaded.')); setLoading(false); } });
+    requestPortal<Session | SignedOut>('/session').then(s => { if (cancelled) return; if ('projects' in s) { setSession(s); void loadProject(s.projects[0].id); } else setLoading(false); })
+      .catch(e => { if (!cancelled) { setError(asError(e, 'The demo could not be loaded.')); setLoading(false); } });
     // epoch is a counter, not a DOM node: bumping the live value is what cancels stale loads.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     return () => { cancelled = true; epoch.current++; };
@@ -82,7 +83,7 @@ export function Portal() {
       const next = job.file ? await requestPortal<ProjectView>(`/projects/${id}`) : (await requestPortal<{ project: ProjectView }>(job.path, session?.csrf, job.body)).project;
       if (ticket !== epoch.current) return;
       setProject(next); job.done?.(asset);
-      void requestPortal<Session>('/session').then(s => { if (ticket === epoch.current) setSession(s); }).catch(() => null);
+      void requestPortal<Session | SignedOut>('/session').then(s => { if (ticket === epoch.current && 'projects' in s) setSession(s); }).catch(() => null);
     } catch (e) {
       if (ticket !== epoch.current) return;
       const failure = asError(e, 'That did not go through. Try again shortly.'), uncertain = failure.status === 0 || failure.status >= 500;

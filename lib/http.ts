@@ -1,5 +1,5 @@
 import { PortalError } from './brief.ts';
-import { checkCsrf, requireActor, sessionView, startDemo, type Persona } from './session.ts';
+import { checkCsrf, requireActor, sessionView, startDemo, type ActorContext, type Persona } from './session.ts';
 import { getProject, saveRevision, submitBrief, createRequest, commentOnRequest, resolveRequest, approveBrief, reopenBrief } from './workflow.ts';
 import { uploadAsset, downloadAsset } from './assets.ts';
 import { cleanupExpiredRuns, requireOperator } from './cleanup.ts';
@@ -51,7 +51,12 @@ export async function handlePortalRequest(request: Request, env: PortalEnv): Pro
       if (existing) checkCsrf(request, existing);
       await jsonBody(request); return await startDemo(env.DB, request);
     }
-    const actor = await requireActor(request, env.DB);
+    let actor: ActorContext;
+    try { actor = await requireActor(request, env.DB); } catch (error) {
+      // A visitor with no live demo is a normal state, not an error for the browser console.
+      if (request.method === 'GET' && path.join('/') === 'session' && error instanceof PortalError && error.status === 401) return Response.json({ signedIn: false }, { headers: { 'Cache-Control': 'no-store' } });
+      throw error;
+    }
     if (request.method === 'POST') checkCsrf(request, actor);
     if (request.method === 'POST' && path.join('/') === 'demo/reset') { await jsonBody(request); return await startDemo(env.DB, request, actor); }
     if (request.method === 'POST' && path.join('/') === 'demo/end') {
