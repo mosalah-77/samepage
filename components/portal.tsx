@@ -17,9 +17,9 @@ const states: Record<string, string> = { draft: 'Draft', submitted: 'Sent', appr
 const initials = (name: string) => name.split(' ').slice(0, 2).map(word => word[0]).join('');
 const asError = (e: unknown, fallback: string) => e instanceof ApiError ? e : new ApiError(0, fallback);
 
-export function Portal() {
+export function Portal({ returning }: { returning: boolean }) {
   const [session, setSession] = useState<Session | null>(null), [project, setProject] = useState<ProjectView | null>(null);
-  const [loading, setLoading] = useState(true), [pending, setPending] = useState(false);
+  const [loading, setLoading] = useState(returning), [pending, setPending] = useState(false);
   const [error, setError] = useState<ApiError | null>(null), [retry, setRetry] = useState<Job | null>(null);
   // Skipped optional questions are remembered for this page only. After a reload an unanswered one is asked again.
   const [skipped, setSkipped] = useState<Record<string, FieldKey[]>>({});
